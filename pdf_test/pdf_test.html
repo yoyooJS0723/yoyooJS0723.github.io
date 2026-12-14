@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <link rel="stylesheet" href="pdf_test.css">
+        <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+        <script src="https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+        <script>
+          window.Buffer = window.Buffer || {
+            alloc: function(size) {
+              return new Uint8Array(size);
+            }
+          };
+        </script>
+        <!-- 正確引入支援 encrypt() 的 @cantoo/pdf-lib 2.2.0 正式版 -->
+        <script src="https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.2.0/dist/pdf-lib.min.js"></script>
+        <title>第一次AI寫作(差點把自己肝死)</title>
+    </head>
+    <body>
+        <div id="menu">
+            <button class="i1 btn_on" id="f1" onclick="selectFunc(1)" data-tip="合併PDF(快捷鍵:1)">合併PDF</button>
+            <button class="i1 btn_on" id="f2" onclick="selectFunc(2)" data-tip="拆分PDF(快捷鍵:2)">拆分PDF</button>
+            <button class="i1 btn_on" id="f3" onclick="selectFunc(3)" data-tip="圖片轉PDF(快捷鍵:3)">圖片轉PDF</button>
+            <button class="i1 btn_on" id="f4" onclick="selectFunc(4)" data-tip="PDF轉圖片(快捷鍵:4)">PDF轉圖片</button>
+            <button class="i1 btn_on" id="f5" onclick="selectFunc(5)" data-tip="PDF加浮水印(快捷鍵:5)">PDF加浮水印</button>
+            <button class="i1 btn_on" id="f6" onclick="selectFunc(6)" data-tip="PDF加密(快捷鍵:6)">PDF加密</button>
+        </div>
+        <div id="ggui">
+          <div id="gui" class="i1">
+            <div id="s1">
+                <h2>PDF 合併工具</h2> 
+                <div class="box">
+                    <div class="box-text">
+                        <span>選擇第一個 PDF：</span>
+                        <label for="pdf1" class="file-btn" id="fileLabel1-1">選擇檔案</label>
+                        <input type="file" class="s1ip" id="pdf1" accept="application/pdf">
+                    </div>
+                    <div class="box-text">
+                        <span>選擇第二個 PDF：</span>
+                        <label for="pdf2" class="file-btn" id="fileLabel1-2">選擇檔案</label>
+                        <input type="file" class="s1ip" id="pdf2" accept="application/pdf">
+                    </div>
+                </div>
+                <button onclick="mergePDFs()">合併並下載</button>
+            </div>
+            <div id="s2">
+                <h2>PDF 拆分工具</h2> 
+                <div class="box">
+                    <div class="box-text">
+                        <span>選擇要拆分的 PDF：</span>
+                        <label for="pdfInput2" class="file-btn" id="fileLabel2">選擇檔案</label>
+                        <input type="file" id="pdfInput2" accept="application/pdf" onchange="handleFileSelect(this)">
+                    </div>
+                    <div>
+                        <span id="pageInfo">輸入要提取的頁碼：</span>
+                        <input type="text" id="pageRange" placeholder="例如：1, 3-5">
+                    </div>
+                </div>
+                <button onclick="splitPDF()">拆分並下載</button>
+            </div>
+            <div id="s3">
+                <h2>圖片轉 PDF 工具</h2>
+                <div class="box">
+                    <div class="box-text">
+                        <span>選擇圖片（支援 JPG / PNG，可多選）：</span>
+                        <label for="imgInput3" class="file-btn" id="fileLabe3">選擇圖片</label>
+                        <input type="file" id="imgInput3" accept="image/jpeg, image/png" multiple onchange="handleImageSelect(this)">
+                        <p id="fileStatus">尚未選擇任何圖片</p>
+                    </div>
+                </div>
+                <button onclick="imagesToPDF()">轉換並下載 PDF</button>
+            </div>
+            <div id="s4">
+                <h2>PDF 轉圖片工具</h2>
+                <div class="box box-text">
+                    <span>選擇要轉成圖片的 PDF：</span>
+                    <label for="pdfInput4" class="file-btn" id="fileLabel4">選擇 PDF 檔案</label>
+                    <input type="file" id="pdfInput4" accept="application/pdf" onchange="handleFileSelect(this)">
+                    <p id="statusText">尚未選擇檔案</p>
+                </div>
+                <button onclick="pdfToImages()">轉換並下載圖片 (PNG)</button>
+            </div>
+            <div id="s5">
+                <h2>PDF 浮水印工具</h2>
+                <div class="box">
+                    <div class="box-text">
+                        <span>選擇要加浮水印的 PDF：</span>
+                        <label for="pdfInput5" class="file-btn" id="fileLabel5">選擇檔案</label>
+                        <input type="file" id="pdfInput5" accept="application/pdf" onchange="document.getElementById('fileLabel').textContent = this.files[0]?.name || '選擇檔案'">
+                    </div>
+                    <div class="item">
+                        <span>輸入浮水印文字（支援中英文）：</span>
+                        <input type="text" id="wmText" value="機密文件 僅供內部參考">
+                    </div>
+                    <div class="item">
+                        <span>透明度（0.1 ~ 1.0）：</span>
+                        <input type="range" id="wmOpacity" min="0.1" max="0.8" step="0.05" value="0.25">
+                    </div>
+                </div>
+                <button onclick="addWatermark()">加上浮水印並下載</button>
+            </div>
+            <div id="s6">
+              <h2>PDF 加密工具</h2>
+              <div class="box">
+                <div class="box-text">
+                  <span>選擇要加密的 PDF：</span>
+                  <label for="pdfInput6" class="file-btn" id="fileLabel6">選擇檔案</label>
+                  <input type="file" id="pdfInput6" accept="application/pdf" onchange="document.getElementById('fileLabel').textContent = this.files[0]?.name || '選擇檔案'">
+                </div>
+                <div class="item">
+                  <span>設定開啟密碼：</span>
+                  <input type="password" id="userPwd" placeholder="請輸入密碼">
+                </div>
+              </div>
+              <button onclick="encryptPDF()">加密並下載</button>
+            </div>
+          </div>
+        </div>
+        <button id="help">
+            <svg xmlns="http://w3.org" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="說明">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+        </button>
+        <div class="help_box">
+            <button id="help0">
+              <div id="help0-1"></div>
+              <p id="help0-2">選擇你要做的事項</p>
+            </button>
+            <button id="help1">
+              <img src="https://yoyoojs0723.github.io/doyuan2/help1.png">
+            </button>
+            <button id="help2">
+              <img src="https://yoyoojs0723.github.io/doyuan2/help2.png">
+            </button>
+            <button id="help3">
+              <img src="https://yoyoojs0723.github.io/doyuan2/help3.png">
+            </button>
+            <button id="help4">
+              <img src="https://yoyoojs0723.github.io/doyuan2/help4.png">
+            </button>
+            <button id="help5">
+              <img src="https://yoyoojs0723.github.io/doyuan2/help5.png">
+            </button>
+        </div>
+        <script src="pdf_test.js"></script>
+    </body>
+</html>
